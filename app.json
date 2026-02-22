@@ -65,7 +65,8 @@
       "typedRoutes": true
     },
     "extra": {
-      "router": {}
+      "router": {},
+      "backendUrl": "https://7nfhsr5jj883zpb8g4w5tm9crv2bdam2.app.specular.dev"
     }
   }
 }
