@@ -1,14 +1,14 @@
 {
   "expo": {
-    "name": "PixBook",
-    "slug": "pixbook",
+    "name": "i-want-to-generate-a",
+    "slug": "i-want-to-generate-a",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/app-icon-uhq.png",
+    "icon": "./assets/images/Screenshot_1.jpg",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "splash": {
-      "image": "./assets/images/app-icon-uhq.png",
+      "image": "./assets/images/Screenshot_1.jpg",
       "resizeMode": "contain",
       "backgroundColor": "#000000"
     },
@@ -24,7 +24,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/images/app-icon-uhq.png",
+        "foregroundImage": "./assets/images/Screenshot_1.jpg",
         "backgroundColor": "#000000"
       },
       "edgeToEdgeEnabled": true,
@@ -60,7 +60,7 @@
       "expo-router",
       "expo-web-browser"
     ],
-    "scheme": "pixbook",
+    "scheme": "i-want-to-generate-a",
     "experiments": {
       "typedRoutes": true
     },
