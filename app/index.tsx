@@ -1,5 +1,5 @@
 
-import React, { useRef, useState } from "react";
+import React, { useRef, useState, useCallback } from "react";
 import { View, StyleSheet, ActivityIndicator } from "react-native";
 import { WebView } from "react-native-webview";
 import { useTheme } from "@react-navigation/native";
@@ -13,12 +13,19 @@ export default function HomeScreen() {
   const [canGoBack, setCanGoBack] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
-  const handleNavigationStateChange = (navState: any) => {
-    console.log("Navigation state changed:", navState.url);
+  const handleNavigationStateChange = useCallback((navState: any) => {
+    console.log("Navigation state changed:", navState.url, "Loading:", navState.loading);
     setCanGoBack(navState.canGoBack);
-  };
+    
+    // CRITICAL FIX: For SPAs with client-side routing, onLoadEnd may not fire on Android
+    // Use navState.loading to determine when navigation completes
+    if (!navState.loading) {
+      console.log("Navigation completed (via navState.loading)");
+      setIsLoading(false);
+    }
+  }, []);
 
-  const handleShouldStartLoadWithRequest = (request: any) => {
+  const handleShouldStartLoadWithRequest = useCallback((request: any) => {
     console.log("Should start load with request:", request.url);
     
     // Allow navigation within internal domains
@@ -36,22 +43,24 @@ export default function HomeScreen() {
     }
 
     return true;
-  };
+  }, []);
 
-  const handleLoadStart = () => {
+  const handleLoadStart = useCallback(() => {
     console.log("WebView load started");
     setIsLoading(true);
-  };
+  }, []);
 
-  const handleLoadEnd = () => {
+  const handleLoadEnd = useCallback(() => {
     console.log("WebView load ended");
     setIsLoading(false);
-  };
+  }, []);
 
-  const handleError = (syntheticEvent: any) => {
+  const handleError = useCallback((syntheticEvent: any) => {
     const { nativeEvent } = syntheticEvent;
     console.error("WebView error:", nativeEvent);
-  };
+    // CRITICAL: Dismiss loading indicator on error to prevent infinite loading
+    setIsLoading(false);
+  }, []);
 
   return (
     <SafeAreaView 
@@ -80,6 +89,9 @@ export default function HomeScreen() {
           allowsFullscreenVideo={APP_CONFIG.WEBVIEW.FULLSCREEN_VIDEO}
           mixedContentMode="always"
           originWhitelist={["*"]}
+          // Android-specific optimizations
+          androidHardwareAccelerationDisabled={false}
+          androidLayerType="hardware"
         />
         {isLoading && (
           <View style={[styles.loadingContainer, { backgroundColor: colors.background }]}>

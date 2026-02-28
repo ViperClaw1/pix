@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "i-want-to-generate-a",
-    "slug": "i-want-to-generate-a",
+    "name": "PIX",
+    "slug": "PIX",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/Screenshot_1.jpg",
@@ -60,7 +60,7 @@
       "expo-router",
       "expo-web-browser"
     ],
-    "scheme": "i-want-to-generate-a",
+    "scheme": "PIX",
     "experiments": {
       "typedRoutes": true
     },
