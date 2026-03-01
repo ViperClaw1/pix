@@ -1,17 +1,40 @@
 
-import React, { useRef, useState, useCallback } from "react";
+import React, { useRef, useState, useCallback, useEffect } from "react";
 import { View, StyleSheet, ActivityIndicator } from "react-native";
 import { WebView } from "react-native-webview";
 import { useTheme } from "@react-navigation/native";
 import * as Linking from "expo-linking";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { APP_CONFIG, isInternalUrl } from "./config";
+import PermissionsModal from "../components/PermissionsModal";
+import { hasRequestedPermissions, PermissionStatus } from "../utils/permissions";
 
 export default function HomeScreen() {
   const { colors } = useTheme();
   const webViewRef = useRef<WebView>(null);
   const [canGoBack, setCanGoBack] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [showPermissionsModal, setShowPermissionsModal] = useState(false);
+
+  useEffect(() => {
+    console.log('Checking if permissions have been requested...');
+    checkPermissions();
+  }, []);
+
+  const checkPermissions = async () => {
+    const requested = await hasRequestedPermissions();
+    console.log('Permissions previously requested:', requested);
+    
+    if (!requested) {
+      console.log('First launch detected - showing permissions modal');
+      setShowPermissionsModal(true);
+    }
+  };
+
+  const handlePermissionsComplete = (results: PermissionStatus) => {
+    console.log('Permissions modal completed with results:', results);
+    setShowPermissionsModal(false);
+  };
 
   const handleNavigationStateChange = useCallback((navState: any) => {
     console.log("Navigation state changed:", navState.url, "Loading:", navState.loading);
@@ -99,6 +122,11 @@ export default function HomeScreen() {
           </View>
         )}
       </View>
+
+      <PermissionsModal
+        visible={showPermissionsModal}
+        onComplete={handlePermissionsComplete}
+      />
     </SafeAreaView>
   );
 }
