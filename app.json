@@ -4,11 +4,11 @@
     "slug": "PIX",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/Screenshot_1.jpg",
+    "icon": "./assets/images/pix_logo.jpg",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "splash": {
-      "image": "./assets/images/Screenshot_1.jpg",
+      "image": "./assets/images/pix_logo.jpg",
       "resizeMode": "contain",
       "backgroundColor": "#000000"
     },
@@ -31,7 +31,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/images/Screenshot_1.jpg",
+        "foregroundImage": "./assets/images/pix_logo.jpg",
         "backgroundColor": "#000000"
       },
       "edgeToEdgeEnabled": true,
