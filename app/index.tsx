@@ -25,13 +25,16 @@ export default function HomeScreen() {
         const hasRequested = await hasRequestedPermissions();
         
         if (!hasRequested) {
-          console.log("First launch detected - showing permissions modal");
+          console.log("First launch - showing permissions modal");
           setShowPermissionsModal(true);
         } else {
-          console.log("Permissions already requested on previous launch");
+          console.log("Permissions already requested");
         }
-      } catch (error) {
-        console.error("Error checking permissions status:", error);
+      } catch (error: any) {
+        console.error("Error checking permissions status:", {
+          message: error?.message || 'Unknown error',
+          name: error?.name || 'Error',
+        });
       } finally {
         setPermissionsCheckComplete(true);
       }
@@ -41,7 +44,7 @@ export default function HomeScreen() {
   }, []);
 
   const handlePermissionsComplete = useCallback((results: PermissionStatus) => {
-    console.log("Permissions request completed:", results);
+    console.log("Permissions modal completed");
     setShowPermissionsModal(false);
     
     const grantedPermissions = Object.entries(results)
@@ -53,16 +56,15 @@ export default function HomeScreen() {
       .map(([permission]) => permission);
     
     if (grantedPermissions.length > 0) {
-      console.log("Granted permissions:", grantedPermissions.join(", "));
+      console.log(`Granted: ${grantedPermissions.join(", ")}`);
     }
     
     if (deniedPermissions.length > 0) {
-      console.log("Denied permissions:", deniedPermissions.join(", "));
+      console.log(`Denied: ${deniedPermissions.join(", ")}`);
     }
   }, []);
 
   const handleNavigationStateChange = useCallback((navState: any) => {
-    console.log("Navigation state changed:", navState.url, "Loading:", navState.loading);
     setCanGoBack(navState.canGoBack);
     
     if (navState.loading) {
@@ -70,21 +72,19 @@ export default function HomeScreen() {
     }
     
     if (!navState.loading) {
-      console.log("Navigation completed (via navState.loading)");
+      console.log("Navigation completed");
       setIsLoading(false);
     }
   }, []);
 
   const handleShouldStartLoadWithRequest = useCallback((request: any) => {
-    console.log("Should start load with request:", request.url);
-    
     if (isInternalUrl(request.url)) {
       return true;
     }
 
     if (APP_CONFIG.NAVIGATION.OPEN_EXTERNAL_LINKS_IN_BROWSER) {
       if (request.url.startsWith("http://") || request.url.startsWith("https://")) {
-        console.log("Opening external URL in browser:", request.url);
+        console.log("Opening external URL:", request.url);
         Linking.openURL(request.url);
         return false;
       }
@@ -94,20 +94,22 @@ export default function HomeScreen() {
   }, []);
 
   const handleLoadStart = useCallback(() => {
-    console.log("WebView load started");
+    console.log("WebView loading started");
     setIsLoading(true);
     setError(null);
   }, []);
 
   const handleLoadEnd = useCallback(() => {
-    console.log("WebView load ended");
+    console.log("WebView loading completed");
     setIsLoading(false);
   }, []);
 
   const handleError = useCallback((syntheticEvent: any) => {
     const { nativeEvent } = syntheticEvent;
-    console.error("WebView error:", nativeEvent);
-    console.error("Error details - Code:", nativeEvent.code, "Description:", nativeEvent.description);
+    console.error("WebView error:", {
+      code: nativeEvent.code,
+      description: nativeEvent.description,
+    });
     
     setIsLoading(false);
     
@@ -117,11 +119,13 @@ export default function HomeScreen() {
 
   const handleHttpError = useCallback((syntheticEvent: any) => {
     const { nativeEvent } = syntheticEvent;
-    console.error("WebView HTTP error:", nativeEvent);
-    console.error("HTTP Status Code:", nativeEvent.statusCode);
+    console.error("WebView HTTP error:", {
+      statusCode: nativeEvent.statusCode,
+      description: nativeEvent.description,
+    });
     
     if (nativeEvent.statusCode === 520) {
-      console.error("HTTP 520 error detected - Web server is returning an unknown error");
+      console.error("HTTP 520 - Web server unknown error");
       setError("Server error (520). Please try again later.");
     } else if (nativeEvent.statusCode >= 500) {
       setError(`Server error (${nativeEvent.statusCode}). Please try again later.`);
@@ -133,7 +137,7 @@ export default function HomeScreen() {
   }, []);
 
   const handleRetry = useCallback(() => {
-    console.log("User tapped retry button");
+    console.log("User tapped retry");
     setError(null);
     setIsLoading(true);
     webViewRef.current?.reload();

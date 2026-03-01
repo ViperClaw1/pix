@@ -1,3 +1,4 @@
+
 {
   "expo": {
     "name": "PIX",
@@ -77,7 +78,6 @@
       "expo-font",
       "expo-router",
       "expo-web-browser",
-      "@react-native-async-storage/async-storage",
       [
         "expo-location",
         {

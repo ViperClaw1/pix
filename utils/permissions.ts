@@ -78,8 +78,11 @@ export async function hasRequestedPermissions(): Promise<boolean> {
     const value = await AsyncStorage.getItem(PERMISSIONS_REQUESTED_KEY);
     console.log('Permissions requested status from storage:', value);
     return value === 'true';
-  } catch (error) {
-    console.error('Error checking permissions requested status:', error);
+  } catch (error: any) {
+    console.error('Error checking permissions requested status:', {
+      message: error?.message || 'Unknown error',
+      name: error?.name || 'Error',
+    });
     return false;
   }
 }
@@ -88,9 +91,11 @@ export async function markPermissionsAsRequested(): Promise<void> {
   try {
     await AsyncStorage.setItem(PERMISSIONS_REQUESTED_KEY, 'true');
     console.log('Permissions marked as requested in storage');
-  } catch (error) {
-    console.error('Error marking permissions as requested:', error);
-    throw error;
+  } catch (error: any) {
+    console.error('Error marking permissions as requested:', {
+      message: error?.message || 'Unknown error',
+      name: error?.name || 'Error',
+    });
   }
 }
 
@@ -99,10 +104,13 @@ export async function requestLocationPermission(): Promise<boolean> {
     console.log('Requesting location permission...');
     const { status } = await Location.requestForegroundPermissionsAsync();
     const granted = status === 'granted';
-    console.log('Location permission result:', status);
+    console.log('Location permission:', granted ? 'granted' : 'denied');
     return granted;
-  } catch (error) {
-    console.error('Error requesting location permission:', error);
+  } catch (error: any) {
+    console.error('Error requesting location permission:', {
+      message: error?.message || 'Unknown error',
+      name: error?.name || 'Error',
+    });
     return false;
   }
 }
@@ -110,12 +118,30 @@ export async function requestLocationPermission(): Promise<boolean> {
 export async function requestCameraPermission(): Promise<boolean> {
   try {
     console.log('Requesting camera permission...');
+    
+    const currentStatus = await Camera.getCameraPermissionsAsync();
+    console.log('Current camera permission status:', currentStatus.status);
+    
+    if (currentStatus.status === 'granted') {
+      console.log('Camera permission: already granted');
+      return true;
+    }
+    
+    if (!currentStatus.canAskAgain) {
+      console.log('Camera permission: cannot ask again (user denied previously)');
+      return false;
+    }
+    
     const { status } = await Camera.requestCameraPermissionsAsync();
     const granted = status === 'granted';
-    console.log('Camera permission result:', status);
+    console.log('Camera permission:', granted ? 'granted' : 'denied');
     return granted;
-  } catch (error) {
-    console.error('Error requesting camera permission:', error);
+  } catch (error: any) {
+    console.error('Error requesting camera permission:', {
+      message: error?.message || 'Permission request failed',
+      name: error?.name || 'Error',
+      code: error?.code || 'UNKNOWN',
+    });
     return false;
   }
 }
@@ -125,10 +151,13 @@ export async function requestMediaLibraryPermission(): Promise<boolean> {
     console.log('Requesting media library permission...');
     const { status } = await MediaLibrary.requestPermissionsAsync();
     const granted = status === 'granted';
-    console.log('Media library permission result:', status);
+    console.log('Media library permission:', granted ? 'granted' : 'denied');
     return granted;
-  } catch (error) {
-    console.error('Error requesting media library permission:', error);
+  } catch (error: any) {
+    console.error('Error requesting media library permission:', {
+      message: error?.message || 'Unknown error',
+      name: error?.name || 'Error',
+    });
     return false;
   }
 }
@@ -136,12 +165,30 @@ export async function requestMediaLibraryPermission(): Promise<boolean> {
 export async function requestMicrophonePermission(): Promise<boolean> {
   try {
     console.log('Requesting microphone permission...');
+    
+    const currentStatus = await Audio.getPermissionsAsync();
+    console.log('Current microphone permission status:', currentStatus.status);
+    
+    if (currentStatus.status === 'granted') {
+      console.log('Microphone permission: already granted');
+      return true;
+    }
+    
+    if (!currentStatus.canAskAgain) {
+      console.log('Microphone permission: cannot ask again (user denied previously)');
+      return false;
+    }
+    
     const permissionResponse = await Audio.requestPermissionsAsync();
     const granted = permissionResponse.status === 'granted';
-    console.log('Microphone permission result:', permissionResponse.status);
+    console.log('Microphone permission:', granted ? 'granted' : 'denied');
     return granted;
-  } catch (error) {
-    console.error('Error requesting microphone permission:', error);
+  } catch (error: any) {
+    console.error('Error requesting microphone permission:', {
+      message: error?.message || 'Permission request failed',
+      name: error?.name || 'Error',
+      code: error?.code || 'UNKNOWN',
+    });
     return false;
   }
 }
@@ -163,10 +210,13 @@ export async function requestBiometricPermission(): Promise<boolean> {
       return false;
     }
     
-    console.log('Biometric authentication is available and enrolled');
+    console.log('Biometric authentication available');
     return true;
-  } catch (error) {
-    console.error('Error checking biometric permission:', error);
+  } catch (error: any) {
+    console.error('Error checking biometric permission:', {
+      message: error?.message || 'Unknown error',
+      name: error?.name || 'Error',
+    });
     return false;
   }
 }
@@ -189,7 +239,7 @@ export async function requestNotificationPermission(): Promise<boolean> {
     }
     
     const granted = finalStatus === 'granted';
-    console.log('Notification permission result:', finalStatus);
+    console.log('Notification permission:', granted ? 'granted' : 'denied');
     
     if (granted && Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync('default', {
@@ -202,8 +252,11 @@ export async function requestNotificationPermission(): Promise<boolean> {
     }
     
     return granted;
-  } catch (error) {
-    console.error('Error requesting notification permission:', error);
+  } catch (error: any) {
+    console.error('Error requesting notification permission:', {
+      message: error?.message || 'Unknown error',
+      name: error?.name || 'Error',
+    });
     return false;
   }
 }
@@ -220,48 +273,17 @@ export async function requestAllPermissions(): Promise<PermissionStatus> {
     notifications: false,
   };
   
-  try {
-    results.location = await requestLocationPermission();
-  } catch (error) {
-    console.error('Location permission failed:', error);
-  }
+  results.location = await requestLocationPermission();
+  results.camera = await requestCameraPermission();
+  results.mediaLibrary = await requestMediaLibraryPermission();
+  results.microphone = await requestMicrophonePermission();
+  results.biometric = await requestBiometricPermission();
+  results.notifications = await requestNotificationPermission();
   
-  try {
-    results.camera = await requestCameraPermission();
-  } catch (error) {
-    console.error('Camera permission failed:', error);
-  }
+  await markPermissionsAsRequested();
   
-  try {
-    results.mediaLibrary = await requestMediaLibraryPermission();
-  } catch (error) {
-    console.error('Media library permission failed:', error);
-  }
+  const grantedCount = Object.values(results).filter(Boolean).length;
+  console.log(`Permission request completed: ${grantedCount}/6 granted`);
   
-  try {
-    results.microphone = await requestMicrophonePermission();
-  } catch (error) {
-    console.error('Microphone permission failed:', error);
-  }
-  
-  try {
-    results.biometric = await requestBiometricPermission();
-  } catch (error) {
-    console.error('Biometric permission failed:', error);
-  }
-  
-  try {
-    results.notifications = await requestNotificationPermission();
-  } catch (error) {
-    console.error('Notification permission failed:', error);
-  }
-  
-  try {
-    await markPermissionsAsRequested();
-  } catch (error) {
-    console.error('Failed to mark permissions as requested:', error);
-  }
-  
-  console.log('Permission request flow completed. Results:', results);
   return results;
 }
