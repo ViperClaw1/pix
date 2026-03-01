@@ -16,18 +16,24 @@ export default function HomeScreen() {
   const [isLoading, setIsLoading] = useState(true);
   const [showPermissionsModal, setShowPermissionsModal] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [permissionsCheckComplete, setPermissionsCheckComplete] = useState(false);
 
-  // Check if permissions have been requested on first launch
   useEffect(() => {
     const checkPermissions = async () => {
-      console.log("Checking if permissions have been requested...");
-      const hasRequested = await hasRequestedPermissions();
-      
-      if (!hasRequested) {
-        console.log("First launch detected - showing permissions modal");
-        setShowPermissionsModal(true);
-      } else {
-        console.log("Permissions already requested on previous launch");
+      try {
+        console.log("Checking if permissions have been requested...");
+        const hasRequested = await hasRequestedPermissions();
+        
+        if (!hasRequested) {
+          console.log("First launch detected - showing permissions modal");
+          setShowPermissionsModal(true);
+        } else {
+          console.log("Permissions already requested on previous launch");
+        }
+      } catch (error) {
+        console.error("Error checking permissions status:", error);
+      } finally {
+        setPermissionsCheckComplete(true);
       }
     };
     
@@ -38,7 +44,6 @@ export default function HomeScreen() {
     console.log("Permissions request completed:", results);
     setShowPermissionsModal(false);
     
-    // Log which permissions were granted
     const grantedPermissions = Object.entries(results)
       .filter(([_, granted]) => granted)
       .map(([permission]) => permission);
@@ -60,13 +65,10 @@ export default function HomeScreen() {
     console.log("Navigation state changed:", navState.url, "Loading:", navState.loading);
     setCanGoBack(navState.canGoBack);
     
-    // Clear any previous errors on successful navigation
     if (navState.loading) {
       setError(null);
     }
     
-    // CRITICAL FIX: For SPAs with client-side routing, onLoadEnd may not fire on Android
-    // Use navState.loading to determine when navigation completes
     if (!navState.loading) {
       console.log("Navigation completed (via navState.loading)");
       setIsLoading(false);
@@ -76,12 +78,10 @@ export default function HomeScreen() {
   const handleShouldStartLoadWithRequest = useCallback((request: any) => {
     console.log("Should start load with request:", request.url);
     
-    // Allow navigation within internal domains
     if (isInternalUrl(request.url)) {
       return true;
     }
 
-    // Handle external links
     if (APP_CONFIG.NAVIGATION.OPEN_EXTERNAL_LINKS_IN_BROWSER) {
       if (request.url.startsWith("http://") || request.url.startsWith("https://")) {
         console.log("Opening external URL in browser:", request.url);
@@ -109,10 +109,8 @@ export default function HomeScreen() {
     console.error("WebView error:", nativeEvent);
     console.error("Error details - Code:", nativeEvent.code, "Description:", nativeEvent.description);
     
-    // CRITICAL: Dismiss loading indicator on error to prevent infinite loading
     setIsLoading(false);
     
-    // Set error message for user display
     const errorMessage = `Failed to load: ${nativeEvent.description || 'Unknown error'}`;
     setError(errorMessage);
   }, []);
@@ -122,7 +120,6 @@ export default function HomeScreen() {
     console.error("WebView HTTP error:", nativeEvent);
     console.error("HTTP Status Code:", nativeEvent.statusCode);
     
-    // Handle specific HTTP errors
     if (nativeEvent.statusCode === 520) {
       console.error("HTTP 520 error detected - Web server is returning an unknown error");
       setError("Server error (520). Please try again later.");
@@ -141,6 +138,14 @@ export default function HomeScreen() {
     setIsLoading(true);
     webViewRef.current?.reload();
   }, []);
+
+  if (!permissionsCheckComplete) {
+    return (
+      <View style={[styles.container, { backgroundColor: colors.background }]}>
+        <ActivityIndicator size="large" color={colors.primary} />
+      </View>
+    );
+  }
 
   const errorMessageText = error || "";
 
@@ -189,13 +194,10 @@ export default function HomeScreen() {
             allowsFullscreenVideo={APP_CONFIG.WEBVIEW.FULLSCREEN_VIDEO}
             mixedContentMode="always"
             originWhitelist={["*"]}
-            // Android-specific optimizations for better performance
             androidHardwareAccelerationDisabled={false}
             androidLayerType="hardware"
-            // Additional props to ensure proper loading
             incognito={false}
             cacheMode="LOAD_DEFAULT"
-            // Ensure proper rendering
             scalesPageToFit={true}
             bounces={true}
           />
@@ -218,9 +220,12 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
   },
   webViewContainer: {
     flex: 1,
+    width: "100%",
     position: "relative",
   },
   webView: {

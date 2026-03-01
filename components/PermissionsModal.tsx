@@ -27,25 +27,31 @@ interface PermissionsModalProps {
 export default function PermissionsModal({ visible, onComplete }: PermissionsModalProps) {
   const { colors } = useTheme();
   const [isRequesting, setIsRequesting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const handleRequestPermissions = async () => {
     console.log('User tapped Allow Permissions button');
     setIsRequesting(true);
+    setErrorMessage(null);
     
     try {
       const results = await requestAllPermissions();
-      console.log('Permissions request completed:', results);
+      console.log('Permissions request completed successfully:', results);
       onComplete(results);
     } catch (error) {
       console.error('Error requesting permissions:', error);
-      onComplete({
-        location: false,
-        camera: false,
-        mediaLibrary: false,
-        microphone: false,
-        biometric: false,
-        notifications: false,
-      });
+      setErrorMessage('Some permissions could not be requested. You can change them later in Settings.');
+      
+      setTimeout(() => {
+        onComplete({
+          location: false,
+          camera: false,
+          mediaLibrary: false,
+          microphone: false,
+          biometric: false,
+          notifications: false,
+        });
+      }, 2000);
     } finally {
       setIsRequesting(false);
     }
@@ -127,6 +133,14 @@ export default function PermissionsModal({ visible, onComplete }: PermissionsMod
           </ScrollView>
 
           <View style={styles.footer}>
+            {errorMessage && (
+              <View style={[styles.errorBanner, { backgroundColor: '#FF6B6B20' }]}>
+                <Text style={[styles.errorText, { color: '#FF6B6B' }]}>
+                  {errorMessage}
+                </Text>
+              </View>
+            )}
+            
             <TouchableOpacity
               style={[styles.button, { backgroundColor: colors.primary }]}
               onPress={handleRequestPermissions}
@@ -236,6 +250,16 @@ const styles = StyleSheet.create({
   footer: {
     padding: 24,
     paddingTop: 16,
+  },
+  errorBanner: {
+    padding: 12,
+    borderRadius: 12,
+    marginBottom: 12,
+  },
+  errorText: {
+    fontSize: 13,
+    textAlign: 'center',
+    fontWeight: '500',
   },
   button: {
     height: 56,

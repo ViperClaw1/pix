@@ -1,6 +1,6 @@
 
 import * as Location from 'expo-location';
-import { CameraView, useCameraPermissions } from 'expo-camera';
+import { Camera } from 'expo-camera';
 import * as MediaLibrary from 'expo-media-library';
 import { Audio } from 'expo-audio';
 import * as LocalAuthentication from 'expo-local-authentication';
@@ -76,6 +76,7 @@ export const PERMISSION_INFO: PermissionInfo[] = [
 export async function hasRequestedPermissions(): Promise<boolean> {
   try {
     const value = await AsyncStorage.getItem(PERMISSIONS_REQUESTED_KEY);
+    console.log('Permissions requested status from storage:', value);
     return value === 'true';
   } catch (error) {
     console.error('Error checking permissions requested status:', error);
@@ -86,9 +87,10 @@ export async function hasRequestedPermissions(): Promise<boolean> {
 export async function markPermissionsAsRequested(): Promise<void> {
   try {
     await AsyncStorage.setItem(PERMISSIONS_REQUESTED_KEY, 'true');
-    console.log('Permissions marked as requested');
+    console.log('Permissions marked as requested in storage');
   } catch (error) {
     console.error('Error marking permissions as requested:', error);
+    throw error;
   }
 }
 
@@ -97,7 +99,7 @@ export async function requestLocationPermission(): Promise<boolean> {
     console.log('Requesting location permission...');
     const { status } = await Location.requestForegroundPermissionsAsync();
     const granted = status === 'granted';
-    console.log('Location permission:', granted ? 'granted' : 'denied');
+    console.log('Location permission result:', status);
     return granted;
   } catch (error) {
     console.error('Error requesting location permission:', error);
@@ -108,15 +110,9 @@ export async function requestLocationPermission(): Promise<boolean> {
 export async function requestCameraPermission(): Promise<boolean> {
   try {
     console.log('Requesting camera permission...');
-    const { CameraView } = await import('expo-camera');
-    const [permission, requestPermission] = await import('expo-camera').then(mod => {
-      // Use the hook-based API for expo-camera v55+
-      return [null, mod.CameraView.requestCameraPermissionsAsync];
-    });
-    
-    const { status } = await CameraView.requestCameraPermissionsAsync();
+    const { status } = await Camera.requestCameraPermissionsAsync();
     const granted = status === 'granted';
-    console.log('Camera permission:', granted ? 'granted' : 'denied');
+    console.log('Camera permission result:', status);
     return granted;
   } catch (error) {
     console.error('Error requesting camera permission:', error);
@@ -129,7 +125,7 @@ export async function requestMediaLibraryPermission(): Promise<boolean> {
     console.log('Requesting media library permission...');
     const { status } = await MediaLibrary.requestPermissionsAsync();
     const granted = status === 'granted';
-    console.log('Media library permission:', granted ? 'granted' : 'denied');
+    console.log('Media library permission result:', status);
     return granted;
   } catch (error) {
     console.error('Error requesting media library permission:', error);
@@ -140,9 +136,9 @@ export async function requestMediaLibraryPermission(): Promise<boolean> {
 export async function requestMicrophonePermission(): Promise<boolean> {
   try {
     console.log('Requesting microphone permission...');
-    const { status } = await Audio.requestPermissionsAsync();
-    const granted = status === 'granted';
-    console.log('Microphone permission:', granted ? 'granted' : 'denied');
+    const permissionResponse = await Audio.requestPermissionsAsync();
+    const granted = permissionResponse.status === 'granted';
+    console.log('Microphone permission result:', permissionResponse.status);
     return granted;
   } catch (error) {
     console.error('Error requesting microphone permission:', error);
@@ -154,19 +150,20 @@ export async function requestBiometricPermission(): Promise<boolean> {
   try {
     console.log('Checking biometric availability...');
     const hasHardware = await LocalAuthentication.hasHardwareAsync();
-    const isEnrolled = await LocalAuthentication.isEnrolledAsync();
     
     if (!hasHardware) {
-      console.log('Biometric hardware not available');
+      console.log('Biometric hardware not available on this device');
       return false;
     }
+    
+    const isEnrolled = await LocalAuthentication.isEnrolledAsync();
     
     if (!isEnrolled) {
-      console.log('No biometric credentials enrolled');
+      console.log('No biometric credentials enrolled on this device');
       return false;
     }
     
-    console.log('Biometric authentication available');
+    console.log('Biometric authentication is available and enrolled');
     return true;
   } catch (error) {
     console.error('Error checking biometric permission:', error);
@@ -192,7 +189,7 @@ export async function requestNotificationPermission(): Promise<boolean> {
     }
     
     const granted = finalStatus === 'granted';
-    console.log('Notification permission:', granted ? 'granted' : 'denied');
+    console.log('Notification permission result:', finalStatus);
     
     if (granted && Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync('default', {
@@ -201,6 +198,7 @@ export async function requestNotificationPermission(): Promise<boolean> {
         vibrationPattern: [0, 250, 250, 250],
         lightColor: '#FF231F7C',
       });
+      console.log('Android notification channel configured');
     }
     
     return granted;
@@ -211,19 +209,59 @@ export async function requestNotificationPermission(): Promise<boolean> {
 }
 
 export async function requestAllPermissions(): Promise<PermissionStatus> {
-  console.log('Requesting all permissions...');
+  console.log('Starting permission request flow...');
   
   const results: PermissionStatus = {
-    location: await requestLocationPermission(),
-    camera: await requestCameraPermission(),
-    mediaLibrary: await requestMediaLibraryPermission(),
-    microphone: await requestMicrophonePermission(),
-    biometric: await requestBiometricPermission(),
-    notifications: await requestNotificationPermission(),
+    location: false,
+    camera: false,
+    mediaLibrary: false,
+    microphone: false,
+    biometric: false,
+    notifications: false,
   };
   
-  await markPermissionsAsRequested();
+  try {
+    results.location = await requestLocationPermission();
+  } catch (error) {
+    console.error('Location permission failed:', error);
+  }
   
-  console.log('All permissions requested. Results:', results);
+  try {
+    results.camera = await requestCameraPermission();
+  } catch (error) {
+    console.error('Camera permission failed:', error);
+  }
+  
+  try {
+    results.mediaLibrary = await requestMediaLibraryPermission();
+  } catch (error) {
+    console.error('Media library permission failed:', error);
+  }
+  
+  try {
+    results.microphone = await requestMicrophonePermission();
+  } catch (error) {
+    console.error('Microphone permission failed:', error);
+  }
+  
+  try {
+    results.biometric = await requestBiometricPermission();
+  } catch (error) {
+    console.error('Biometric permission failed:', error);
+  }
+  
+  try {
+    results.notifications = await requestNotificationPermission();
+  } catch (error) {
+    console.error('Notification permission failed:', error);
+  }
+  
+  try {
+    await markPermissionsAsRequested();
+  } catch (error) {
+    console.error('Failed to mark permissions as requested:', error);
+  }
+  
+  console.log('Permission request flow completed. Results:', results);
   return results;
 }
