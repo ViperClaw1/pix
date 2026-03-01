@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "PIX",
-    "slug": "PIX",
+    "slug": "pix",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/Screenshot_1.jpg",
@@ -35,7 +35,7 @@
         "backgroundColor": "#000000"
       },
       "edgeToEdgeEnabled": true,
-      "package": "com.pixbook.app",
+      "package": "com.pix.pix",
       "intentFilters": [
         {
           "action": "VIEW",
