@@ -7,10 +7,13 @@ import {
 import * as MediaLibrary from 'expo-media-library';
 import { Audio } from 'expo-audio';
 import * as LocalAuthentication from 'expo-local-authentication';
-import * as Notifications from 'expo-notifications';
-import * as Device from 'expo-device';
+import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+
+/** True when running inside Expo Go (push notifications are not supported in Expo Go on SDK 53+). */
+const isExpoGo = (): boolean =>
+  typeof Constants !== 'undefined' && Constants.appOwnership === 'expo';
 
 const PERMISSIONS_REQUESTED_KEY = '@permissions_requested';
 
@@ -253,23 +256,32 @@ export async function requestBiometricPermission(): Promise<boolean> {
 export async function requestNotificationPermission(): Promise<boolean> {
   try {
     console.log('Requesting notification permission...');
-    
+
+    if (isExpoGo()) {
+      console.log(
+        'Push notifications are not available in Expo Go (use a development build for full support)'
+      );
+      return false;
+    }
+
+    const Device = await import('expo-device');
     if (!Device.isDevice) {
       console.log('Notifications not available on simulator/emulator');
       return false;
     }
-    
+
+    const Notifications = await import('expo-notifications');
     const { status: existingStatus } = await Notifications.getPermissionsAsync();
     let finalStatus = existingStatus;
-    
+
     if (existingStatus !== 'granted') {
       const { status } = await Notifications.requestPermissionsAsync();
       finalStatus = status;
     }
-    
+
     const granted = finalStatus === 'granted';
     console.log('Notification permission:', granted ? 'granted' : 'denied');
-    
+
     if (granted && Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync('default', {
         name: 'default',
@@ -279,7 +291,7 @@ export async function requestNotificationPermission(): Promise<boolean> {
       });
       console.log('Android notification channel configured');
     }
-    
+
     return granted;
   } catch (error: any) {
     console.error('Error requesting notification permission:', {
