@@ -51,6 +51,11 @@ export default function PermissionsModal({ visible, onComplete }: PermissionsMod
     }
   };
 
+  const titleText = "Permission Required";
+  const subtitleText = "To provide you with the best experience, PIX needs access to the following features:";
+  const buttonText = "Allow Permissions";
+  const footerNoteText = "You can change these permissions later in your device settings";
+
   return (
     <Modal
       visible={visible}
@@ -72,10 +77,10 @@ export default function PermissionsModal({ visible, onComplete }: PermissionsMod
               />
             </View>
             <Text style={[styles.title, { color: colors.text }]}>
-              Permission Required
+              {titleText}
             </Text>
             <Text style={[styles.subtitle, { color: colors.text + 'CC' }]}>
-              To provide you with the best experience, PIX needs access to the following features:
+              {subtitleText}
             </Text>
           </View>
 
@@ -86,6 +91,7 @@ export default function PermissionsModal({ visible, onComplete }: PermissionsMod
             {PERMISSION_INFO.map((permission, index) => {
               const titleText = permission.title;
               const descriptionText = permission.description;
+              const isLastItem = index === PERMISSION_INFO.length - 1;
               
               return (
                 <View
@@ -96,7 +102,7 @@ export default function PermissionsModal({ visible, onComplete }: PermissionsMod
                       backgroundColor: colors.background,
                       borderColor: colors.border,
                     },
-                    index === PERMISSION_INFO.length - 1 && styles.lastPermissionItem,
+                    isLastItem && styles.lastPermissionItem,
                   ]}
                 >
                   <View style={[styles.permissionIcon, { backgroundColor: colors.primary + '15' }]}>
@@ -130,12 +136,12 @@ export default function PermissionsModal({ visible, onComplete }: PermissionsMod
               {isRequesting ? (
                 <ActivityIndicator color="#FFFFFF" />
               ) : (
-                <Text style={styles.buttonText}>Allow Permissions</Text>
+                <Text style={styles.buttonText}>{buttonText}</Text>
               )}
             </TouchableOpacity>
             
             <Text style={[styles.footerNote, { color: colors.text + '80' }]}>
-              You can change these permissions later in your device settings
+              {footerNoteText}
             </Text>
           </View>
         </View>

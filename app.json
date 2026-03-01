@@ -1,3 +1,4 @@
+
 {
   "expo": {
     "name": "PIX",
@@ -16,7 +17,14 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.pixbook.app",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSLocationWhenInUseUsageDescription": "PIX needs access to your location for finding places on a map and building routes.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "PIX needs access to your location for finding places on a map and building routes.",
+        "NSCameraUsageDescription": "PIX needs camera access to update your credentials or add/edit photos in your dashboard.",
+        "NSMicrophoneUsageDescription": "PIX needs microphone access to record voice messages.",
+        "NSPhotoLibraryUsageDescription": "PIX needs access to your photo library to save and access photos.",
+        "NSPhotoLibraryAddUsageDescription": "PIX needs permission to save photos to your library.",
+        "NSFaceIDUsageDescription": "PIX uses Face ID to provide secure and convenient login to your account."
       },
       "associatedDomains": [
         "applinks:pix-book.lovable.app"
@@ -48,7 +56,18 @@
       ],
       "permissions": [
         "INTERNET",
-        "ACCESS_NETWORK_STATE"
+        "ACCESS_NETWORK_STATE",
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION",
+        "CAMERA",
+        "READ_EXTERNAL_STORAGE",
+        "WRITE_EXTERNAL_STORAGE",
+        "READ_MEDIA_IMAGES",
+        "READ_MEDIA_VIDEO",
+        "RECORD_AUDIO",
+        "USE_BIOMETRIC",
+        "USE_FINGERPRINT",
+        "POST_NOTIFICATIONS"
       ]
     },
     "web": {
@@ -58,9 +77,49 @@
     "plugins": [
       "expo-font",
       "expo-router",
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "PIX needs access to your location for finding places on a map and building routes."
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "PIX needs camera access to update your credentials or add/edit photos in your dashboard."
+        }
+      ],
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "PIX needs access to your photo library to save and access photos.",
+          "savePhotosPermission": "PIX needs permission to save photos to your library.",
+          "isAccessMediaLocationEnabled": true
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "PIX needs microphone access to record voice messages."
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "PIX uses Face ID to provide secure and convenient login to your account."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/final_quest_240x240.png",
+          "color": "#000000",
+          "sounds": []
+        }
+      ]
     ],
-    "scheme": "PIX",
+    "scheme": "pix",
     "experiments": {
       "typedRoutes": true
     },
