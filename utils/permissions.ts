@@ -1,6 +1,9 @@
 
 import * as Location from 'expo-location';
-import { Camera } from 'expo-camera';
+import {
+  getCameraPermissionsAsync,
+  requestCameraPermissionsAsync,
+} from 'expo-camera';
 import * as MediaLibrary from 'expo-media-library';
 import { Audio } from 'expo-audio';
 import * as LocalAuthentication from 'expo-local-authentication';
@@ -10,6 +13,30 @@ import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const PERMISSIONS_REQUESTED_KEY = '@permissions_requested';
+
+/** In-memory fallback when AsyncStorage native module is null (e.g. web or legacy storage unavailable). */
+const memoryFallback: Record<string, string> = {};
+const safeGetItem = async (key: string): Promise<string | null> => {
+  try {
+    return await AsyncStorage.getItem(key);
+  } catch (e: any) {
+    if (e?.message?.includes('Native module is null') || e?.message?.includes('legacy storage')) {
+      return memoryFallback[key] ?? null;
+    }
+    throw e;
+  }
+};
+const safeSetItem = async (key: string, value: string): Promise<void> => {
+  try {
+    await AsyncStorage.setItem(key, value);
+  } catch (e: any) {
+    if (e?.message?.includes('Native module is null') || e?.message?.includes('legacy storage')) {
+      memoryFallback[key] = value;
+      return;
+    }
+    throw e;
+  }
+};
 
 export interface PermissionStatus {
   location: boolean;
@@ -75,7 +102,7 @@ export const PERMISSION_INFO: PermissionInfo[] = [
 
 export async function hasRequestedPermissions(): Promise<boolean> {
   try {
-    const value = await AsyncStorage.getItem(PERMISSIONS_REQUESTED_KEY);
+    const value = await safeGetItem(PERMISSIONS_REQUESTED_KEY);
     console.log('Permissions requested status from storage:', value);
     return value === 'true';
   } catch (error: any) {
@@ -89,7 +116,7 @@ export async function hasRequestedPermissions(): Promise<boolean> {
 
 export async function markPermissionsAsRequested(): Promise<void> {
   try {
-    await AsyncStorage.setItem(PERMISSIONS_REQUESTED_KEY, 'true');
+    await safeSetItem(PERMISSIONS_REQUESTED_KEY, 'true');
     console.log('Permissions marked as requested in storage');
   } catch (error: any) {
     console.error('Error marking permissions as requested:', {
@@ -118,21 +145,20 @@ export async function requestLocationPermission(): Promise<boolean> {
 export async function requestCameraPermission(): Promise<boolean> {
   try {
     console.log('Requesting camera permission...');
-    
-    const currentStatus = await Camera.getCameraPermissionsAsync();
+    const currentStatus = await getCameraPermissionsAsync();
     console.log('Current camera permission status:', currentStatus.status);
-    
+
     if (currentStatus.status === 'granted') {
       console.log('Camera permission: already granted');
       return true;
     }
-    
+
     if (!currentStatus.canAskAgain) {
       console.log('Camera permission: cannot ask again (user denied previously)');
       return false;
     }
-    
-    const { status } = await Camera.requestCameraPermissionsAsync();
+
+    const { status } = await requestCameraPermissionsAsync();
     const granted = status === 'granted';
     console.log('Camera permission:', granted ? 'granted' : 'denied');
     return granted;
@@ -165,20 +191,23 @@ export async function requestMediaLibraryPermission(): Promise<boolean> {
 export async function requestMicrophonePermission(): Promise<boolean> {
   try {
     console.log('Requesting microphone permission...');
-    
+    if (!Audio?.getPermissionsAsync || !Audio?.requestPermissionsAsync) {
+      console.warn('Microphone permission APIs not available (expo-audio may not be linked)');
+      return false;
+    }
     const currentStatus = await Audio.getPermissionsAsync();
     console.log('Current microphone permission status:', currentStatus.status);
-    
+
     if (currentStatus.status === 'granted') {
       console.log('Microphone permission: already granted');
       return true;
     }
-    
+
     if (!currentStatus.canAskAgain) {
       console.log('Microphone permission: cannot ask again (user denied previously)');
       return false;
     }
-    
+
     const permissionResponse = await Audio.requestPermissionsAsync();
     const granted = permissionResponse.status === 'granted';
     console.log('Microphone permission:', granted ? 'granted' : 'denied');
