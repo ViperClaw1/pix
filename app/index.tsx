@@ -5,7 +5,7 @@ import { WebView } from "react-native-webview";
 import { useTheme } from "@react-navigation/native";
 import * as Linking from "expo-linking";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { APP_CONFIG, isInternalUrl } from "./config";
+import { APP_CONFIG, isInternalUrl } from "../config/app.config";
 import PermissionsModal from "../components/PermissionsModal";
 import { hasRequestedPermissions, PermissionStatus } from "../utils/permissions";
 
